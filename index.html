@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-R1K1ZCMTDT"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-R1K1ZCMTDT');
+</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Habit Tracker & Yearly Statistics</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+        .habit-input {
+            min-width: 200px;
+        }
+        input[type="checkbox"] {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 2rem;
+            height: 2rem;
+            border: 2px solid #d1d5db;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        input[type="checkbox"]:hover {
+            border-color: #4ade80;
+        }
+        input[type="checkbox"]:checked {
+            background-color: #22c55e;
+            border-color: #22c55e;
+        }
+        input[type="checkbox"]:checked::after {
+            content: "✓";
+            color: white;
+            font-size: 1.25rem;
+            font-weight: bold;
+            position: absolute;
+        }
+        
+        /* Watermark Style */
+        .watermark {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(34, 197, 94, 0.15);
+            backdrop-filter: blur(10px);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #15803d;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            pointer-events: none;
+            z-index: 9999;
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+        
+        /* Welcome Notification Style */
+        .welcome-notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+            color: white;
+            padding: 16px 32px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(34, 197, 94, 0.4);
+            font-size: 16px;
+            font-weight: 600;
+            z-index: 10000;
+            opacity: 0;
+            transition: all 0.5s ease-in-out;
+        }
+        
+        .welcome-notification.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+        
+        .welcome-notification.hide {
+            transform: translateX(-50%) translateY(-100px);
+            opacity: 0;
+        }
+    </style>
+</head>
+<body class="bg-white">
+    
+    <!-- Tamper-Proof Owner Lock -->
+    <script>
+        const appOwner = Object.freeze({ name: "Ismail" });
+        console.log("This app is created by " + appOwner.name);
+    </script>
+    
+    <!-- Permanent Watermark -->
+    <div class="watermark">Created by Ismail</div>
+    
+    <!-- Welcome Notification -->
+    <div id="welcomeNotification" class="welcome-notification">
+        Welcome! This Habit Tracker is created by Ismail.
+    </div>
+    
+    <div id="app" class="w-full h-full bg-white p-8 overflow-auto">
+        <div class="max-w-[1400px] mx-auto">
+            <!-- Header -->
+            <div class="mb-8">
+                <h1 class="text-4xl font-bold text-gray-800 mb-2">Habit Tracker</h1>
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <!-- Year Selector -->
+                        <div class="flex items-center gap-2">
+                            <label class="text-sm text-gray-600 font-medium">Year:</label>
+                            <input type="number" id="yearInput" value="2025" 
+                                class="px-3 py-2 border border-gray-300 rounded-lg text-sm font-semibold w-24 focus:border-green-500 focus:outline-none">
+                        </div>
+                        
+                        <!-- Month Selector -->
+                        <div class="flex items-center gap-2">
+                            <label class="text-sm text-gray-600 font-medium">Month:</label>
+                            <select id="monthSelect" 
+                                class="px-3 py-2 border border-gray-300 rounded-lg text-sm font-semibold focus:border-green-500 focus:outline-none">
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-2">
+                        <button id="prevWeek" class="px-4 py-2 bg-gray-100 rounded-lg text-sm hover:bg-gray-200">
+                            ← Previous Week
+                        </button>
+                        <span id="weekDisplay" class="px-4 py-2 bg-green-50 text-green-700 rounded-lg text-sm font-medium">
+                            Week 1
+                        </span>
+                        <button id="nextWeek" class="px-4 py-2 bg-gray-100 rounded-lg text-sm hover:bg-gray-200">
+                            Next Week →
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Current Month Display -->
+                <div class="mt-4">
+                    <p id="currentMonthDisplay" class="text-lg font-semibold text-gray-700"></p>
+                </div>
+            </div>
+
+            <!-- Daily/Weekly Habit Tracker -->
+            <div class="bg-white rounded-xl border border-gray-200 overflow-hidden mb-8">
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="bg-gray-50 border-b border-gray-200">
+                                <th class="px-6 py-4 text-left text-sm font-semibold text-gray-700 w-64">Habit</th>
+                                <th class="px-4 py-4 text-center text-sm font-semibold text-gray-700 w-20">Sun</th>
+                                <th class="px-4 py-4 text-center text-sm font-semibold text-gray-700 w-20">Mon</th>
+                                <th class="px-4 py-4 text-center text-sm font-semibold text-gray-700 w-20">Tue</th>
+                                <th class="px-4 py-4 text-center text-sm font-semibold text-gray-700 w-20">Wed</th>
+                                <th class="px-4 py-4 text-center text-sm font-semibold text-gray-700 w-20">Thu</th>
+                                <th class="px-4 py-4 text-center text-sm font-semibold text-gray-700 w-20">Fri</th>
+                                <th class="px-4 py-4 text-center text-sm font-semibold text-gray-700 w-20">Sat</th>
+                                <th class="px-6 py-4 text-center text-sm font-semibold text-gray-700 w-24">Weekly %</th>
+                            </tr>
+                        </thead>
+                        <tbody id="habitTableBody">
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Add Habit Button -->
+                <div id="addHabitSection" class="px-6 py-4 bg-gray-50 border-t border-gray-200">
+                    <button id="addHabitBtn" class="px-4 py-2 bg-green-500 text-white rounded-lg text-sm font-medium hover:bg-green-600 transition-colors">
+                        + Add Habit
+                    </button>
+                    <span id="habitCount" class="ml-3 text-xs text-gray-500"></span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-8">
+                <!-- Monthly Summary -->
+                <div class="col-span-2">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">Monthly Summary</h2>
+                    <div id="monthlySummary" class="grid grid-cols-4 gap-4"></div>
+                </div>
+
+                <!-- Overall Progress -->
+                <div class="col-span-1">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">Yearly Statistics</h2>
+                    <div class="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-8 text-center border border-green-200">
+                        <svg class="w-12 h-12 text-green-600 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+                        </svg>
+                        <h3 class="text-sm font-semibold text-gray-600 mb-2">Overall Completion</h3>
+                        <div class="relative inline-flex items-center justify-center">
+                            <svg class="w-40 h-40">
+                                <circle cx="80" cy="80" r="70" stroke="#e5e7eb" stroke-width="12" fill="none"/>
+                                <circle id="progressCircle" cx="80" cy="80" r="70" stroke="#22c55e" stroke-width="12" fill="none" 
+                                    stroke-linecap="round" transform="rotate(-90 80 80)" 
+                                    style="stroke-dasharray: 439.823; stroke-dashoffset: 439.823;"/>
+                            </svg>
+                            <div class="absolute">
+                                <span id="yearlyPercent" class="text-5xl font-bold text-green-600">0</span>
+                                <span class="text-2xl font-semibold text-green-600">%</span>
+                            </div>
+                        </div>
+                        <p id="yearlyTasksInfo" class="text-sm text-gray-600 mt-4">0 of 0 tasks completed</p>
+                    </div>
+
+                    <!-- Monthly Chart -->
+                    <div class="bg-white rounded-xl border border-gray-200 p-6 mt-4">
+                        <h3 class="text-sm font-semibold text-gray-700 mb-4">Monthly Trend</h3>
+                        <div class="relative h-32">
+                            <svg id="trendChart" class="w-full h-full" viewBox="0 0 300 100" preserveAspectRatio="none">
+                                <defs>
+                                    <linearGradient id="gradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                                        <stop offset="0%" style="stop-color:#22c55e;stop-opacity:0.3"/>
+                                        <stop offset="100%" style="stop-color:#22c55e;stop-opacity:0"/>
+                                    </linearGradient>
+                                </defs>
+                                <path id="trendLine" d="M 0 100" stroke="#22c55e" stroke-width="2" fill="none"/>
+                                <path id="trendArea" d="M 0 100 L 300 100 L 0 100 Z" fill="url(#gradient)"/>
+                            </svg>
+                        </div>
+                        <div class="flex justify-between mt-2 text-xs text-gray-400">
+                            <span>Jan</span>
+                            <span>Jun</span>
+                            <span>Dec</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Show welcome notification on page load
+        window.addEventListener('load', function() {
+            const notification = document.getElementById('welcomeNotification');
+            
+            // Show notification after a brief delay
+            setTimeout(function() {
+                notification.classList.add('show');
+            }, 100);
+            
+            // Hide notification after 3 seconds
+            setTimeout(function() {
+                notification.classList.remove('show');
+                notification.classList.add('hide');
+            }, 3100);
+        });
+        
+        // State management with localStorage
+        const state = {
+            currentYear: parseInt(localStorage.getItem('currentYear')) || 2025,
+            currentMonth: parseInt(localStorage.getItem('currentMonth')) || 0,
+            currentWeekInMonth: parseInt(localStorage.getItem('currentWeekInMonth')) || 0,
+            habits: JSON.parse(localStorage.getItem('habits')) || [
+                'Morning Exercise',
+                'Read 30 Minutes',
+                'Drink 8 Glasses Water',
+                'Meditate',
+                'Journal',
+                'Learn Something New',
+                'Healthy Meals',
+                'Sleep 8 Hours'
+            ]
+        };
+
+        const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        const monthNamesShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+        // Save state to localStorage
+        function saveState() {
+            localStorage.setItem('currentYear', state.currentYear);
+            localStorage.setItem('currentMonth', state.currentMonth);
+            localStorage.setItem('currentWeekInMonth', state.currentWeekInMonth);
+            localStorage.setItem('habits', JSON.stringify(state.habits));
+        }
+
+        // Generate unique checkbox key
+        function getCheckboxKey(year, month, week, habitIdx, dayIdx) {
+            return `checkbox_${year}_${month}_${week}_${habitIdx}_${dayIdx}`;
+        }
+
+        // Get checkbox state from localStorage
+        function getCheckboxState(year, month, week, habitIdx, dayIdx) {
+            const key = getCheckboxKey(year, month, week, habitIdx, dayIdx);
+            return localStorage.getItem(key) === 'true';
+        }
+
+        // Save checkbox state to localStorage
+        function saveCheckboxState(year, month, week, habitIdx, dayIdx, checked) {
+            const key = getCheckboxKey(year, month, week, habitIdx, dayIdx);
+            localStorage.setItem(key, checked);
+        }
+
+        // Render functions
+        function renderHabits() {
+            const tbody = document.getElementById('habitTableBody');
+            tbody.innerHTML = '';
+
+            state.habits.forEach((habit, habitIdx) => {
+                const tr = document.createElement('tr');
+                tr.className = 'border-b border-gray-100 hover:bg-gray-50';
+
+                // Habit name
+                const tdName = document.createElement('td');
+                tdName.className = 'px-6 py-4';
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.value = habit;
+                input.className = 'w-full text-sm text-gray-800 font-medium bg-transparent border-none outline-none focus:bg-white focus:px-2 focus:py-1 focus:border focus:border-green-300 rounded habit-input';
+                input.addEventListener('change', (e) => updateHabitName(habitIdx, e.target.value));
+                tdName.appendChild(input);
+                tr.appendChild(tdName);
+
+                // Days checkboxes
+                for (let dayIdx = 0; dayIdx < 7; dayIdx++) {
+                    const td = document.createElement('td');
+                    td.className = 'px-4 py-4 text-center';
+                    
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.checked = getCheckboxState(state.currentYear, state.currentMonth, state.currentWeekInMonth, habitIdx, dayIdx);
+                    checkbox.addEventListener('change', (e) => {
+                        saveCheckboxState(state.currentYear, state.currentMonth, state.currentWeekInMonth, habitIdx, dayIdx, e.target.checked);
+                        updateWeeklyPercentage(habitIdx);
+                        renderMonthlySummary();
+                        renderYearlyStats();
+                    });
+                    
+                    td.appendChild(checkbox);
+                    tr.appendChild(td);
+                }
+
+                // Weekly percentage
+                const tdPercent = document.createElement('td');
+                tdPercent.className = 'px-6 py-4 text-center';
+                tdPercent.id = `weekly-percent-${habitIdx}`;
+                const percent = getWeeklyCompletion(habitIdx);
+                const span = document.createElement('span');
+                span.className = 'text-sm font-semibold ' + (percent >= 70 ? 'text-green-600' : percent >= 40 ? 'text-yellow-600' : 'text-gray-500');
+                span.textContent = percent + '%';
+                tdPercent.appendChild(span);
+                tr.appendChild(tdPercent);
+
+                tbody.appendChild(tr);
+            });
+
+            updateHabitCount();
+        }
+
+        function getWeeklyCompletion(habitIdx) {
+            let completed = 0;
+            for (let dayIdx = 0; dayIdx < 7; dayIdx++) {
+                if (getCheckboxState(state.currentYear, state.currentMonth, state.currentWeekInMonth, habitIdx, dayIdx)) {
+                    completed++;
+                }
+            }
+            return Math.round((completed / 7) * 100);
+        }
+
+        function updateWeeklyPercentage(habitIdx) {
+            const td = document.getElementById(`weekly-percent-${habitIdx}`);
+            if (td) {
+                const percent = getWeeklyCompletion(habitIdx);
+                const span = td.querySelector('span');
+                span.className = 'text-sm font-semibold ' + (percent >= 70 ? 'text-green-600' : percent >= 40 ? 'text-yellow-600' : 'text-gray-500');
+                span.textContent = percent + '%';
+            }
+        }
+
+        function updateHabitName(index, newName) {
+            state.habits[index] = newName;
+            saveState();
+            render();
+        }
+
+        function addNewHabit() {
+            if (state.habits.length >= 20) {
+                alert('Maximum 20 habits allowed');
+                return;
+            }
+            const newHabitName = `New Habit ${state.habits.length + 1}`;
+            state.habits.push(newHabitName);
+            saveState();
+            render();
+        }
+
+        function updateHabitCount() {
+            document.getElementById('habitCount').textContent = `${state.habits.length} of 20 habits`;
+            document.getElementById('addHabitSection').style.display = state.habits.length >= 20 ? 'none' : 'block';
+        }
+
+        function calculateMonthlyData() {
+            const months = Array(12).fill(0).map(() => ({
+                totalHabits: 0,
+                completed: 0,
+                progress: 0
+            }));
+
+            // Calculate for each month (4 weeks per month)
+            for (let month = 0; month < 12; month++) {
+                for (let week = 0; week < 4; week++) {
+                    for (let habitIdx = 0; habitIdx < state.habits.length; habitIdx++) {
+                        for (let dayIdx = 0; dayIdx < 7; dayIdx++) {
+                            months[month].totalHabits++;
+                            if (getCheckboxState(state.currentYear, month, week, habitIdx, dayIdx)) {
+                                months[month].completed++;
+                            }
+                        }
+                    }
+                }
+            }
+
+            months.forEach(m => {
+                m.progress = m.totalHabits > 0 ? Math.round((m.completed / m.totalHabits) * 100) : 0;
+            });
+
+            return months;
+        }
+
+        function renderMonthlySummary() {
+            const monthlyData = calculateMonthlyData();
+            const container = document.getElementById('monthlySummary');
+            container.innerHTML = '';
+
+            monthNamesShort.forEach((month, idx) => {
+                const data = monthlyData[idx];
+                const div = document.createElement('div');
+                div.className = 'bg-white rounded-lg border border-gray-200 p-4 hover:shadow-md transition-shadow';
+                div.innerHTML = `
+                    <h3 class="text-sm font-semibold text-gray-700 mb-3">${month}</h3>
+                    <div class="space-y-2">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-gray-500">Total Tasks</span>
+                            <span class="font-semibold text-gray-700">${data.totalHabits}</span>
+                        </div>
+                        <div class="flex justify-between text-xs">
+                            <span class="text-gray-500">Completed</span>
+                            <span class="font-semibold text-green-600">${data.completed}</span>
+                        </div>
+                        <div class="pt-2 border-t border-gray-100">
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs text-gray-500">Progress</span>
+                                <span class="text-lg font-bold text-green-600">${data.progress}%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2 mt-2">
+                                <div class="bg-green-500 h-2 rounded-full transition-all" style="width: ${data.progress}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+
+            return monthlyData;
+        }
+
+        function renderYearlyStats() {
+            const monthlyData = calculateMonthlyData();
+            const totalTasks = monthlyData.reduce((sum, m) => sum + m.totalHabits, 0);
+            const completedTasks = monthlyData.reduce((sum, m) => sum + m.completed, 0);
+            const yearlyCompletion = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+
+            document.getElementById('yearlyPercent').textContent = yearlyCompletion;
+            document.getElementById('yearlyTasksInfo').textContent = `${completedTasks} of ${totalTasks} tasks completed`;
+
+            // Update progress circle
+            const circumference = 2 * Math.PI * 70;
+            const offset = circumference * (1 - yearlyCompletion / 100);
+            document.getElementById('progressCircle').style.strokeDashoffset = offset;
+
+            // Update trend chart
+            const points = monthlyData.map((m, i) => `L ${(i * 300) / 11} ${100 - m.progress}`).join(' ');
+            document.getElementById('trendLine').setAttribute('d', `M 0 ${100 - monthlyData[0].progress} ${points}`);
+            document.getElementById('trendArea').setAttribute('d', `M 0 ${100 - monthlyData[0].progress} ${points} L 300 100 L 0 100 Z`);
+        }
+
+        function updateDisplay() {
+            document.getElementById('weekDisplay').textContent = `Week ${state.currentWeekInMonth + 1}`;
+            document.getElementById('currentMonthDisplay').textContent = 
+                `${monthNames[state.currentMonth]} ${state.currentYear} - Week ${state.currentWeekInMonth + 1}`;
+        }
+
+        function goToNextWeek() {
+            if (state.currentWeekInMonth < 3) {
+                state.currentWeekInMonth++;
+            } else {
+                if (state.currentMonth < 11) {
+                    state.currentMonth++;
+                    state.currentWeekInMonth = 0;
+                } else {
+                    state.currentYear++;
+                    state.currentMonth = 0;
+                    state.currentWeekInMonth = 0;
+                }
+            }
+            saveState();
+            render();
+        }
+
+        function goToPreviousWeek() {
+            if (state.currentWeekInMonth > 0) {
+                state.currentWeekInMonth--;
+            } else {
+                if (state.currentMonth > 0) {
+                    state.currentMonth--;
+                    state.currentWeekInMonth = 3;
+                } else {
+                    state.currentYear--;
+                    state.currentMonth = 11;
+                    state.currentWeekInMonth = 3;
+                }
+            }
+            saveState();
+            render();
+        }
+
+        function render() {
+            updateDisplay();
+            renderHabits();
+            renderMonthlySummary();
+            renderYearlyStats();
+            
+            document.getElementById('yearInput').value = state.currentYear;
+            document.getElementById('monthSelect').value = state.currentMonth;
+        }
+
+        // Initialize
+        function init() {
+            // Populate month selector
+            const monthSelect = document.getElementById('monthSelect');
+            monthNames.forEach((month, idx) => {
+                const option = document.createElement('option');
+                option.value = idx;
+                option.textContent = month;
+                monthSelect.appendChild(option);
+            });
+
+            // Event listeners
+            document.getElementById('nextWeek').addEventListener('click', goToNextWeek);
+            document.getElementById('prevWeek').addEventListener('click', goToPreviousWeek);
+            document.getElementById('addHabitBtn').addEventListener('click', addNewHabit);
+            
+            document.getElementById('yearInput').addEventListener('change', (e) => {
+                state.currentYear = parseInt(e.target.value) || 2025;
+                saveState();
+                render();
+            });
+            
+            document.getElementById('monthSelect').addEventListener('change', (e) => {
+                state.currentMonth = parseInt(e.target.value);
+                state.currentWeekInMonth = 0;
+                saveState();
+                render();
+            });
+
+            render();
+        }
+
+        // Start the app
+        init();
+    </script>
+</body>
+</html>
